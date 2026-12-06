@@ -26,9 +26,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: vcp-hub-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   lint:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,8 +43,13 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Set up uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+        with:
+          enable-cache: true
+
       - name: Install vcp client
-        run: pip install "vcp-sdk[hub] @ git+https://github.com/Creed-Space/vcp-sdk-python"
+        run: uv pip install --system "vcp-sdk[hub] @ git+https://github.com/Creed-Space/vcp-sdk-python"
 
       - name: Lint registry tree (strict on main, --pr on pull requests)
         run: |
